@@ -20,6 +20,28 @@ from fdl_project.data.augmentation import NUM_DIHEDRAL_TRANSFORMS, apply_dihedra
 from fdl_project.evaluation.metrics import CollectedPredictions, _extract_logits, _unpack_batch
 
 
+def paired_probabilities(
+    model: nn.Module, inputs: Tensor, num_transforms: int = NUM_DIHEDRAL_TRANSFORMS
+) -> tuple[Tensor, Tensor]:
+    """Return original and averaged probabilities, sharing the identity pass."""
+    if not 1 <= num_transforms <= NUM_DIHEDRAL_TRANSFORMS:
+        raise ValueError(f"num_transforms must lie in [1, {NUM_DIHEDRAL_TRANSFORMS}].")
+    plain = torch.softmax(_extract_logits(model(inputs)).float(), dim=1)
+    accumulated = plain
+    for index in range(1, num_transforms):
+        view = apply_dihedral(inputs, index)
+        if inputs.is_cuda and inputs.ndim == 4:
+            layout = (
+                torch.channels_last
+                if inputs.is_contiguous(memory_format=torch.channels_last)
+                else torch.contiguous_format
+            )
+            view = view.contiguous(memory_format=layout)
+        logits = _extract_logits(model(view))
+        accumulated = accumulated + torch.softmax(logits.float(), dim=1)
+    return plain, accumulated / num_transforms
+
+
 def collect_predictions_with_tta(
     *,
     model: nn.Module,
@@ -53,16 +75,8 @@ def collect_predictions_with_tta(
             inputs, targets, row_indices = _unpack_batch(batch)
             inputs = inputs.to(device_object)
 
-            accumulated: Tensor | None = None
-            for index in range(num_transforms):
-                logits = _extract_logits(model(apply_dihedral(inputs, index)))
-                probabilities = torch.softmax(logits.float(), dim=1)
-                accumulated = (
-                    probabilities if accumulated is None else accumulated + probabilities
-                )
-            averaged = (accumulated / num_transforms).cpu().numpy()
-
-            probability_batches.append(averaged)
+            _, averaged = paired_probabilities(model, inputs, num_transforms)
+            probability_batches.append(averaged.cpu().numpy())
             true_batches.append(np.asarray(targets, dtype=np.int64).reshape(-1))
             row_index_batches.append(np.asarray(row_indices, dtype=np.int64).reshape(-1))
 
@@ -186,4 +200,6 @@ def load_class_weights(path: str | Path) -> np.ndarray:
     weights = np.asarray(payload["weights"], dtype=np.float64)
     if weights.shape != (NUM_CLASSES,):
         raise ValueError(f"Expected {NUM_CLASSES} class weights.")
+    if not np.isfinite(weights).all() or np.any(weights <= 0):
+        raise ValueError("Class weights must be finite and positive.")
     return weights

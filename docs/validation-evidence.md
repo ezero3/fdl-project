@@ -64,14 +64,15 @@ prediction rows, bootstrap intervals or confusion matrices.
   the per-class table. Two values were reconciled using saved run outputs.
   ConvNeXt Tiny recorded 0.825 in the original validation CSV and notebook output.
   The [128px custom ViT notebook](../notebooks/experiments/28b_vit_style_128.ipynb)
-  prints 0.668 for its own run. The remaining 12 pairs are unresolved.
+  prints 0.668 for its own run. Full validation reproduces four more values
+  from the per-class table (see below). Eight pairs remain unresolved.
   Avoid ranking models by these values pending independent verification.
 
 The plain validation scores, adjusted validation scores and held-out scores in
 [slide 16](../presentation/oral_presentation_slides.pdf) are distinct. The final
 cell of the [post-hoc notebook](../notebooks/posthoc/posthoc.ipynb) selects two
 runs and omits the adjustment flags. That cell alone cannot reproduce the four
-adjusted results on the slide. Neither command here evaluates the holdout.
+adjusted results on the slide. All checks on this page use validation only.
 
 ## Optional compatibility check with trusted artifacts
 
@@ -98,3 +99,71 @@ Expect one JSON line per model with 36 rows and nine output classes. A valid
 result requires finite logits. The deliberately balanced sample tests model
 compatibility only. It cannot provide a comparable benchmark score. CPU is the
 default. Use `--device cuda` only in a compatible CUDA environment.
+
+## Reproduce the validation comparison
+
+The [validation driver](../scripts/validate_posthoc.py) requires the same trusted
+artifacts as the sample check. It accepts one or more checkpoints. For example,
+substitute the actual path to a trained checkpoint below.
+
+```bash
+uv run --locked python scripts/validate_posthoc.py \
+    --dataset data/MIR-WM811K/WM811K.pkl \
+    --checkpoint trained-models/checkpoints/best.pt \
+    --device cpu --batch-size 64
+```
+
+The driver selects all 34,591 validation maps in saved index order and checks
+lots, labels and class order. It runs each model in evaluation mode with its
+original preprocessing. Eight views share one identity pass. It compares:
+
+1. **Plain** uses the highest probability on the original map.
+2. **TTA** averages softmax probabilities over four rotations and their
+   horizontal reflections before choosing the class.
+3. **TTA with weights** multiplies those averages by nine positive factors
+   fitted by coordinate search on validation macro-F1. See the
+   [search grid](../src/fdl_project/evaluation/postprocessing.py).
+
+Each checkpoint has its own directory under
+`output/validation_posthoc/<checkpoint SHA-256>/`. The driver saves
+probabilities every 1,024 rows, including the final partial block. Rerun the
+same command to resume. Use a fresh `--output-root` after code, environment or
+input changes. Treat the cache as private, trusted data.
+
+`comparison.csv` summarizes the three modes. Each subdirectory contains
+aggregate metrics, per-class results and a confusion matrix with true classes
+in rows. Only `tta_weighted` contains `class_weights.json`. The 95% percentile
+intervals use 1,000 row bootstrap samples with the checkpoint seed (86 here).
+They condition on fixed decisions and omit uncertainty from fitting the
+weights and correlations within lots. The adjusted validation score uses the
+same rows as the search, so it cannot estimate independent test performance.
+
+## Comparison with slide 16
+
+The four best-epoch checkpoints below use the run IDs in the [experiment
+grid](experiment-grid.md). All score columns up to the accuracy column report
+validation macro-F1. The last column records the old overview value and the
+verified plain F1 for `Scratch`.
+
+| Model | Epoch | Slide plain | Plain | TTA | TTA with weights | Slide adjusted | Plain accuracy | Scratch |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| ResNet-34 | 36 | 0.9042 | 0.9041 | 0.9024 | 0.9148 | 0.9148 | 0.9800 | 0.793 → 0.809 |
+| ViT-B/32 | 15 | 0.9029 | 0.9029 | 0.9035 | 0.9160 | 0.9160 | 0.9804 | 0.790 → 0.829 |
+| ConvNeXt 128 | 30 | 0.8988 | 0.8988 | 0.9027 | 0.9109 | 0.9109 | 0.9795 | 0.787 → 0.793 |
+| Dilated CNN | 23 | 0.8852 | 0.8852 | 0.8916 | 0.9005 | 0.9005 | 0.9733 | 0.705 → 0.731 |
+
+The plain results reproduce all four checkpoint summaries for accuracy,
+balanced accuracy, macro-F1 and weighted F1. The nine per-class F1 scores for
+each model match the detailed grid at three decimals. The four adjusted scores
+match the slide at four decimals. The only mismatch at that precision is the
+plain ResNet-34 value discussed above. The slide does not list TTA alone.
+No original confusion matrices were available for a cell-by-cell comparison.
+
+The full validation run used cached categorical maps at the original resolutions
+and FP32 inference on an RTX 5060 Laptop GPU with TF32 disabled. Batch sizes
+were 128 for ResNet-34 and ConvNeXt, 64 for ViT and the dilated CNN.
+GPU inference used an isolated Python 3.11.18 environment with PyTorch
+2.14.1+cu130 outside the supported project matrix. Scores and intervals were
+computed in the locked Python 3.12 environment. The driver above was checked
+on 36 validation maps per model on CPU and GPU. Plain and TTA decisions
+matched the corresponding full-run predictions on this sample.

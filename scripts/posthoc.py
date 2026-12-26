@@ -35,6 +35,7 @@ import pandas as pd
 
 from fdl_project.config.loader import build_experiment_config
 from fdl_project.data.datasets import load_wm811k_dataframe
+from fdl_project.evaluation import load_class_weights
 from fdl_project.training.checkpoint import load_checkpoint
 from fdl_project.training.inference import evaluate_checkpoint
 
@@ -226,6 +227,9 @@ def run(args: argparse.Namespace) -> pd.DataFrame:
             "The protocol allows exactly one test evaluation, at the very end."
         )
 
+    if args.split == "test" and args.tune_thresholds:
+        raise SystemExit("--tune-thresholds requires a validation step.")
+
     output_root = Path(args.output_root)
     output_root.mkdir(parents=True, exist_ok=True)
     results_path = Path(args.results or output_root / "comparison.csv")
@@ -256,15 +260,19 @@ def run(args: argparse.Namespace) -> pd.DataFrame:
                     tune_thresholds=args.tune_thresholds and split == "validation",
                     class_weights_path=fitted_weights if split == "test" else None,
                 )
+                if split == "validation" and args.tune_thresholds:
+                    if weights is None:
+                        raise ValueError("Calibration did not produce class weights")
+                    fitted_weights = Path(weights)
+                    load_class_weights(fitted_weights)
             except Exception as error:  # noqa: BLE001 - one bad checkpoint must not stop the rest
                 logger.error("%s failed: %s", label, error)
                 logger.debug(traceback.format_exc())
                 rows.append({"run": path.parent.name, "split": split,
                              "error": f"{type(error).__name__}: {error}",
                              "checkpoint": str(path)})
-                continue
-            if weights is not None:
-                fitted_weights = Path(weights)
+                # Never fall through to test after a failed validation.
+                break
             rows.append(row)
             print(f"  {label:58} macro-F1 {row['macro_f1']:.4f} "
                   f"[{row['ci_lower']:.4f}, {row['ci_upper']:.4f}]")
@@ -288,6 +296,8 @@ def main() -> None:
         columns = [c for c in ("run", "split", "macro_f1", "ci_lower", "ci_upper",
                                "balanced_accuracy", "f1_Scratch", "f1_Loc") if c in done]
         print(done[columns].to_string(index=False))
+    if not args.inspect and "error" in frame and frame["error"].notna().any():
+        raise SystemExit("One or more evaluations failed. See the comparison table.")
 
 
 if __name__ == "__main__":

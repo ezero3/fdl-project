@@ -20,7 +20,7 @@ enough to survive both.**
 | **Fine-tuning rescues a pretrained backbone; freezing does not** | ResNet18 frozen 0.7351 -> fine-tuned at encoder lr 1e-5 **0.8938**. **+0.159**, by far the largest single delta measured |
 | **Architecture is not the binding constraint** | 157k to 88M parameters, ours and pretrained, 64px to 224px -- fifteen runs land between 0.8646 and 0.9041. Only `baseline_cnn` sits clearly below the pack |
 | **Capacity is not either, within an architecture** | ConvNeXt 414k -> 2.68M at 64px: **-0.0021**. The one clean within-architecture capacity test |
-| Resolution helps slightly, below the floor | ConvNeXt 64px 0.8862 -> 128px 0.8988 (+0.0126, `Scratch` 0.740 -> 0.787). Same direction as phase 2's 224px result (+0.015), never confirmed |
+| Resolution helps slightly, below the floor | ConvNeXt 64px 0.8862 -> 128px 0.8988 (+0.0126). Same direction as phase 2's 224px result (+0.015), never confirmed |
 | Imbalance handling is not the binding constraint | every phase-2 arm inside +-0.013: sampler 0.8173, unweighted 0.8160, focal 0.8246 |
 | Focal loss makes no measurable difference | best arm +0.0042 on `baseline_cnn`; the catastrophic-looking result was a `baseline_v2` artifact |
 | The sampler's own gain is not established | unweighted 0.8160 vs sampler 0.8173 in phase 2 |
@@ -63,11 +63,11 @@ tables. The archived summaries disagree for several runs.
 
 | run | model | kind | px | macro-F1 | 95% CI | Scratch | best/epochs | s/epoch |
 |---|---|---|---|---|---|---|---|---|
-| `v32-resnet34_finetune` | `frozen_backbone_mlp` | pretrained | 128 | **0.9041** | [0.8911, 0.9143] | 0.793 | 36/46 | 58 |
-| `v32-vit_b_32_finetune` | `frozen_backbone_mlp` | pretrained | 224 | **0.9029** | [0.8892, 0.9141] | 0.790 | 15/25 | 62 |
+| `v32-resnet34_finetune` | `frozen_backbone_mlp` | pretrained | 128 | **0.9041** | [0.8911, 0.9143] | 0.809 | 36/46 | 58 |
+| `v32-vit_b_32_finetune` | `frozen_backbone_mlp` | pretrained | 224 | **0.9029** | [0.8892, 0.9141] | 0.829 | 15/25 | 62 |
 | `v33-convnext_tiny_finetune` | `frozen_backbone_mlp` | pretrained | 128 | **0.9027** | [0.8912, 0.9124] | 0.825 | 15/25 | 232 |
 | `dilated-style-64-dihedral8` | `dilated_style` | ours | 64 | **0.8995** | [0.8856, 0.9104] | 0.793 | 45/50 ⚠ | 172 |
-| `v28-convnext_big_128` | `convnext_style` | ours | 128 | **0.8988** | [0.8852, 0.9092] | 0.787 | 30/40 | 356 |
+| `v28-convnext_big_128` | `convnext_style` | ours | 128 | **0.8988** | [0.8852, 0.9092] | 0.793 | 30/40 | 356 |
 | `v30-finetune_encoder_1e-5` | `frozen_backbone_mlp` | pretrained | 128 | **0.8938** | [0.8799, 0.9049] | 0.813 | 31/40 ⚠ | 37 |
 | `v33-efficientnet_b0_finetune` | `frozen_backbone_mlp` | pretrained | 128 | **0.8923** | [0.8795, 0.9026] | 0.788 | 28/38 | 118 |
 | `v27-resnet_style` | `resnet_style` | ours | 64 | **0.8900** | [0.8767, 0.9011] | 0.759 | 24/34 | 51 |
@@ -75,7 +75,7 @@ tables. The archived summaries disagree for several runs.
 | `v28-resnet_style_128` | `resnet_style` | ours | 128 | **0.8878** | [0.8729, 0.9001] | 0.808 | 13/24 | 218 |
 | `v28-convnext_big_64` | `convnext_style` | ours | 64 | **0.8862** | [0.8716, 0.8976] | 0.740 | 25/35 | 85 |
 | `v27-densenet_style` | `densenet_style` | ours | 64 | **0.8853** | [0.8708, 0.8969] | 0.769 | 27/37 | 114 |
-| `v31-dilated_rotation_64` | `dilated_style` | ours | 64 | **0.8852** | [0.8714, 0.8955] | 0.705 | 23/33 | 171 |
+| `v31-dilated_rotation_64` | `dilated_style` | ours | 64 | **0.8852** | [0.8714, 0.8955] | 0.731 | 23/33 | 171 |
 | `v27-inception_style` | `inception_style` | ours | 64 | **0.8779** | [0.8641, 0.8892] | 0.775 | 8/18 | 138 |
 | `v28-vit_style_128` | `vit_style` | ours | 128 | **0.8744** | [0.8615, 0.8844] | 0.668 | 70/80 | 13 |
 | `baseline_cnn-rotation-focal_g1-sampler` | `baseline_cnn` | ours | 64 | **0.8738** | [0.8593, 0.8866] | 0.696 | 20/30 | 4 |
