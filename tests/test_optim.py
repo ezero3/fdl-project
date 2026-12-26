@@ -140,6 +140,7 @@ def test_warmup_then_cosine_keeps_the_ratio_between_groups() -> None:
     observed = []
     for _ in range(10):
         observed.append([group["lr"] for group in optimizer.param_groups])
+        optimizer.step()
         scheduler.step()
 
     encoder_rates = [rates[0] for rates in observed]
@@ -161,6 +162,7 @@ def test_the_cosine_floor_is_a_ratio_of_each_group_rate() -> None:
         steps_per_epoch=1,
     )
     for _ in range(4):
+        optimizer.step()
         scheduler.step()
 
     assert optimizer.param_groups[0]["lr"] == pytest.approx(1e-5 * 0.1)

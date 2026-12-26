@@ -6,6 +6,10 @@ Each notebook clones the repository, syncs dependencies, loads deterministic dat
 
 ---
 
+## Reading archived outputs
+
+Five saved error outputs remain visible for provenance. `31b_convnext_dilated_128.ipynb` records a trainer schema that rejected `channels_last`, which the current schema accepts. `32b_vit_b_32.ipynb` records a keyboard interruption. Three outputs in `phase2_sweep.ipynb` report a disposed notebook controller. These saved cells do not establish that the affected runs completed. Verify the run artifacts before quoting results.
+
 ## Experiment Map & Structure
 
 The notebooks correspond to specific experimental phases and architecture sweeps:

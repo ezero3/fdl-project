@@ -21,7 +21,8 @@ logging = ["wandb>=0.18,<1"]
 dev = [
     "ipykernel>=6.29,<7",
     "nbconvert>=7.16,<8",
-    "pytest>=8.3,<9",
+    "pytest>=9.0.3,<10",
+    "ruff>=0.17.8",
     "wandb>=0.29.0",
 ]
 
@@ -35,3 +36,11 @@ packages = ["src/fdl_project"]
 [tool.pytest.ini_options]
 addopts = "-ra"
 testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py312"
+# Colab drivers contain magics and preserved historical cells.
+extend-exclude = ["*.ipynb"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

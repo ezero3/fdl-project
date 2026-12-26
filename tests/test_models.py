@@ -254,11 +254,13 @@ def test_v2_keeps_the_stem_identical_to_v1() -> None:
     original = build_model("baseline_cnn")
     v2 = build_model("baseline_v2", block_dropout=0.0)
 
-    convolutions = lambda model: [
-        (m.in_channels, m.out_channels, m.kernel_size, m.stride)
-        for m in model.features.modules()
-        if isinstance(m, nn.Conv2d)
-    ]
+    def convolutions(model):
+        return [
+            (m.in_channels, m.out_channels, m.kernel_size, m.stride)
+            for m in model.features.modules()
+            if isinstance(m, nn.Conv2d)
+        ]
+
     assert convolutions(v2) == convolutions(original)
 
 

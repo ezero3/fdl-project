@@ -1,13 +1,18 @@
-# Large local dataset file
-data/MIR-WM811K/WM811K.pkl
-
-# Trained models and checkpoints
-# Per-epoch run checkpoints are large binaries; on Colab they live on Drive.
+# Raw data, local experiment artifacts and model exports
+*.pkl
+*.pickle
+*.mat
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.pt.zip
+*.pth.tar
+MIR-WM811K*.zip
+WM811K*.zip
 trained-models/checkpoints/
-
-# trained-models/*
-# !trained-models/.gitkeep
-# !trained-models/README.md
+wandb/
 
 # Python caches and environments
 __pycache__/

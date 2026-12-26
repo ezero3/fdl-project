@@ -1,0 +1,50 @@
+name: Quality
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+      CUDA_VISIBLE_DEVICES: ""
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      MPLBACKEND: Agg
+      WANDB_MODE: offline
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.15"
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - run: uv sync --locked
+      - run: uv pip check
+      - run: uv run --locked ruff check .
+      - name: Run CPU tests including quickstart and local links
+        run: uv run --locked pytest -q
+      - name: Evaluate synthetic predictions
+        run: uv run --locked python scripts/examples/evaluate_dummy_model.py --output-root "$RUNNER_TEMP/smoke"
+      - name: Audit locked dependencies
+        if: matrix.python == '3.12'
+        run: |
+          # Show the full report. Pillow ImageMath is unused here and has no patch yet.
+          if ! uv audit --locked; then
+            echo "::warning::Review the audit above. Only GHSA-rr9w-vmjp-9cg9 is allowed until a fix ships."
+            uv audit --locked --ignore-until-fixed GHSA-rr9w-vmjp-9cg9
+          fi

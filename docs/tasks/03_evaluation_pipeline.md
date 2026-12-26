@@ -32,5 +32,5 @@ Ensure that all models are evaluated and compared on the same fixed class encodi
 
 - Reusable evaluation module in [`src/fdl_project/evaluation/`](../../src/fdl_project/evaluation/).
 - Automated test coverage in [`tests/`](../../tests/).
-- Minimal runnable example in `examples/evaluate_dummy_model.py`.
+- Minimal runnable example in `scripts/examples/evaluate_dummy_model.py`.
 - Written technical report: [`docs/reports/evaluation_pipeline.md`](../reports/evaluation_pipeline.md).

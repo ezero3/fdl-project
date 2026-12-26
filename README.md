@@ -43,7 +43,7 @@ The work will therefore include dataset exploration, a reproducible preprocessin
 
 ## Dataset
 
-The project uses the **MIR WM-811K** dataset, a real-world collection of **811,457 wafer maps** from semiconductor fabrication. Approximately **172,950 maps have an assigned label**, while the remaining maps are unlabeled. The labeled portion contains the eight recognized defect patterns plus the `None` category and is strongly imbalanced.
+The project uses the **MIR WM-811K** dataset, a real-world collection of **811,457 wafer maps** from semiconductor fabrication. Approximately **172,950 maps have an assigned label**, while the remaining maps are unlabeled. The labeled portion contains the eight recognized defect patterns plus the `none` category and is strongly imbalanced.
 
 - **Official download:** [MIR-WM811K.zip](http://mirlab.org/dataSet/public/MIR-WM811K.zip)
 - **Input:** two-dimensional wafer maps
@@ -109,31 +109,43 @@ We explored a wide spectrum of neural architectures to evaluate how different in
 
 ### 1. Environment Setup
 
-Ensure [`uv`](https://docs.astral.sh/uv/) is installed, then set up the virtual environment:
+Use Python 3.12 or 3.13 and [`uv`](https://docs.astral.sh/uv/). Run these commands from the repository root after cloning.
 
 ```bash
 git clone https://github.com/ezero3/fdl-project.git
 cd fdl-project
-uv sync
+uv sync --locked
+uv run --locked ruff check .
+uv run --locked pytest -q
+uv run --locked python scripts/examples/evaluate_dummy_model.py --output-root output/smoke
 ```
 
-Place the dataset file `WM811K.pkl` at `data/MIR-WM811K/WM811K.pkl`.
+The [evaluation example](scripts/examples/evaluate_dummy_model.py) uses synthetic predictions on CPU. Use a fresh output directory for each run. These checks require no dataset, trained weights or tracking account.
+
+For the following steps, place a trusted copy of `WM811K.pkl` at `data/MIR-WM811K/WM811K.pkl`. Keep the [frozen split indices](data/splits/README.md) with their original row order. Use the synced kernel for the [preparation notebooks](notebooks/preparation/). Running `split_data.ipynb` regenerates the split files and is unnecessary for training.
 
 ### 2. Running Training
 
-Train a model using its declarative YAML configuration (or override CLI options):
+Pass the experiment YAML as a positional argument. Use a separate `--override KEY=VALUE` for each override.
 
 ```bash
-uv run python scripts/train.py --config configs/train/defaults.yaml \
-    --override model.name=dilated_style data.resolution=64
+uv run --locked python scripts/train.py configs/train/dilated_style_64.yaml
 ```
 
 ### 3. Evaluating Checkpoints & Post-Hoc Scoring
 
-Batch score models on validation/test with TTA and threshold tuning:
+Replace the example path with a trusted project checkpoint. Pickle and checkpoint loading can execute code, including during inspection. Use `--checkpoint` once per individual file and `--checkpoints-dir` for a directory containing run subfolders. The options can be combined. Inspection reads checkpoint metadata without the dataset.
 
 ```bash
-uv run python scripts/posthoc.py \
+uv run --locked python scripts/posthoc.py --inspect \
+    --checkpoint trained-models/checkpoints/best.pt \
+    --checkpoints-dir trained-models/checkpoints
+```
+
+Use validation for model selection, including TTA and class-weight tuning. Reserve the frozen test set for final evaluation.
+
+```bash
+uv run --locked python scripts/posthoc.py \
     --checkpoint trained-models/checkpoints/best.pt \
     --split validation --tta --tune-thresholds
 ```
@@ -143,7 +155,7 @@ uv run python scripts/posthoc.py \
 Generate spatial saliency heatmaps for defect classes:
 
 ```bash
-uv run python scripts/gradcam.py \
+uv run --locked python scripts/gradcam.py \
     --checkpoint trained-models/checkpoints/best.pt \
     --classes Center Scratch Edge-Ring Donut \
     --output output/gradcam
@@ -166,3 +178,10 @@ For readers and reviewers interested in delving deeper into the engineering deci
   - [`docs/reports/split_strategy.md`](docs/reports/split_strategy.md): Detailed lot-stratified group split formulation.
   - [`docs/reports/preprocessing_report.md`](docs/reports/preprocessing_report.md): Aspect ratio preservation and discrete state encoding benchmark.
   - [`docs/reports/class_imbalance_report.md`](docs/reports/class_imbalance_report.md): Full comparison of imbalance mitigation strategies.
+
+## Dataset license and references
+
+MIR-WM811K is copyright 2015 Jyh-Shing Roger Jang. Retain the [dataset copyright notice and redistribution conditions](data/MIR-WM811K/license.txt) and both citations when using or redistributing the data.
+
+1. Ming-Ju Wu, Jyh-Shing Roger Jang, and Jui-Long Chen, “Wafer Map Failure Pattern Recognition and Similarity Ranking for Large-Scale Data Sets,” *IEEE Transactions on Semiconductor Manufacturing*, vol. 28, no. 1, pp. 1–12, Feb. 2015. [DOI 10.1109/TSM.2014.2364237](https://doi.org/10.1109/TSM.2014.2364237).
+2. [MIR-WM811K: Dataset for wafer map failure pattern recognition](http://mirlab.org/dataset/public/), 2015.

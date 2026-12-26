@@ -32,7 +32,6 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
-import torch
 
 from fdl_project.config.loader import build_experiment_config
 from fdl_project.data.datasets import load_wm811k_dataframe

@@ -137,7 +137,7 @@ Measured on the 34,591 validation predictions of the selected class-imbalance ru
 The example below uses a deterministic pass-through PyTorch model, includes all nine classes, and uses a smaller final batch:
 
 ```bash
-uv run python examples/evaluate_dummy_model.py --output-root <temporary-directory>
+uv run python scripts/examples/evaluate_dummy_model.py --output-root <temporary-directory>
 ```
 
 It exercises model evaluation, loss aggregation, metric computation, and all five output artifacts without requiring the full dataset.
