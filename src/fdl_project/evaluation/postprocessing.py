@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterable
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
@@ -189,10 +190,15 @@ def save_class_weights(weights: np.ndarray, path: str | Path) -> Path:
     return destination
 
 
-def load_class_weights(path: str | Path) -> np.ndarray:
+def load_class_weights(
+    path: str | Path, *, expected_sha256: str | None = None
+) -> np.ndarray:
     """Load tuned weights, refusing any file from a different class encoding."""
 
-    payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    raw = Path(path).read_bytes()
+    if expected_sha256 is not None and sha256(raw).hexdigest() != expected_sha256:
+        raise ValueError("Frozen class weight digest mismatch")
+    payload = json.loads(raw.decode("utf-8"))
     if tuple(payload.get("class_names", ())) != CLASS_NAMES:
         raise ValueError(
             "Class weights were tuned under a different class encoding."

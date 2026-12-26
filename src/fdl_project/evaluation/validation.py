@@ -16,14 +16,15 @@ from fdl_project.evaluation import (
 )
 
 
-def _check_probabilities(values, size):
+def check_probabilities(values: np.ndarray, size: int) -> None:
+    """Validate a batch of softmax probabilities in the project class order."""
     if (
         values.shape != (size, NUM_CLASSES)
         or not np.isfinite(values).all()
         or np.any(values < 0)
         or not np.allclose(values.sum(axis=1), 1.0, atol=1e-6, rtol=0)
     ):
-        raise ValueError("Invalid validation probabilities")
+        raise ValueError("Invalid class probabilities")
 
 
 def collect_blocks(root: Path, key: str, ids, truth, predict, *, block_size=1024):
@@ -54,7 +55,7 @@ def collect_blocks(root: Path, key: str, ids, truth, predict, *, block_size=1024
         else:
             plain, tta = predict(start, stop)
         for values in (plain, tta):
-            _check_probabilities(values, stop - start)
+            check_probabilities(values, stop - start)
         if not path.exists():
             with NamedTemporaryFile(dir=root, delete=False) as handle:
                 np.savez(
@@ -72,7 +73,7 @@ def collect_blocks(root: Path, key: str, ids, truth, predict, *, block_size=1024
 def compare_validation(root: Path, ids, truth, plain, tta, *, seed=86, resamples=1000):
     """Fit on validation once. All intervals condition on fixed decisions."""
     for values in (plain, tta):
-        _check_probabilities(values, len(ids))
+        check_probabilities(values, len(ids))
     weights, _ = tune_class_weights(tta, truth)
     predictions = {
         "plain": plain.argmax(axis=1),
