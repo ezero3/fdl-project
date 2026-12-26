@@ -3,7 +3,7 @@
 Every model x every option the pipeline can express. **36 runs measured**; the table below
 is the complete record, and the fillable grids further down mark what remains untried.
 
-Validation macro-F1 with bootstrap percentile CIs. The test split is still frozen.
+Validation macro-F1 with bootstrap percentile CIs. These tables cover validation. The separate holdout results are reported in the presentation.
 
 ## What is settled
 
@@ -16,7 +16,7 @@ enough to survive both.**
 | finding | evidence |
 |---|---|
 | **Free-angle rotation is the largest confirmed effect** | 0.8800 vs 0.8173 on `baseline_cnn`; `Scratch` 0.376 -> 0.732 |
-| **Dilation is the second -- but only where the network holds full resolution** | On `dilated_style`, which never downsamples: `v31-dilated_rotation_64` 0.8852 [0.8714, 0.8955] vs `v31-dilated_control_64` 0.8216 [0.8065, 0.8347] -- **+0.0636, non-overlapping intervals**, identical 298,377 parameters. On ConvNeXt at 128px, which downsamples 3x: `v31-convnext_dilated` 0.8957 vs `v28-convnext_big_128` 0.8988 -- **-0.0031, nothing.** Dilation is a *route to receptive field*, not a free gain: it pays when spacing the kernels is the only route available, and adds nothing to an architecture that already got there by downsampling |
+| **Dilation is the second -- but only where the network holds full resolution** | On `dilated_style`, which never downsamples: `v31-dilated_rotation_64` 0.8852 [0.8714, 0.8955] vs `v31-dilated_control_64` 0.8216 [0.8065, 0.8347] -- **+0.0636, non-overlapping intervals**, identical 298,377 parameters. On ConvNeXt at 128px, which downsamples 3x: `v31-convnext_dilated_128` 0.8957 vs `v28-convnext_big_128` 0.8988 -- **-0.0031, nothing.** Dilation is a *route to receptive field*, not a free gain: it pays when spacing the kernels is the only route available, and adds nothing to an architecture that already got there by downsampling |
 | **Fine-tuning rescues a pretrained backbone; freezing does not** | ResNet18 frozen 0.7351 -> fine-tuned at encoder lr 1e-5 **0.8938**. **+0.159**, by far the largest single delta measured |
 | **Architecture is not the binding constraint** | 157k to 88M parameters, ours and pretrained, 64px to 224px -- fifteen runs land between 0.8646 and 0.9041. Only `baseline_cnn` sits clearly below the pack |
 | **Capacity is not either, within an architecture** | ConvNeXt 414k -> 2.68M at 64px: **-0.0021**. The one clean within-architecture capacity test |
@@ -36,30 +36,36 @@ enough to survive both.**
 | `v31-dilated_rotation_64` | 1,2,4,8 x2 | **never** | 0.8852 | 0.910 | 0.782 | 0.731 |
 | `v31-dilated_control_64` | all 1 | **never** | 0.8216 | 0.797 | 0.606 | 0.731 |
 | `v28-convnext_big_128` | none | 3x | 0.8988 | 0.941 | 0.811 | 0.793 |
-| `v31-convnext_dilated` | 1,2,4 | 3x | 0.8957 | 0.934 | 0.794 | 0.784 |
+| `v31-convnext_dilated_128` | 1,2,4 | 3x | 0.8957 | 0.934 | 0.794 | 0.784 |
 
 The first pair differs by +0.064, the second by -0.003. Same intervention, opposite verdicts,
 and the reason is in the third column.
 
 ### The shape of the result
 
-The best from-scratch model (298k, dilated) and the best pretrained one (21.4M, ResNet34)
-are **0.0046 apart**. A 414k ConvNeXt we wrote matches an 87.7M pretrained ViT. On this
-dataset the ceiling is the data -- 121k training wafers, 104 `Near-full` examples -- not the
-model. What moved the needle was **what you show the network** (rotation, dilation's
-receptive field, the categorical encoding), not how big it is.
+The 298k-parameter dilated CNN with `dihedral8` scored 0.8995 on validation.
+The rotation run selected for the presentation scored 0.8852. Only the latter
+is paired with the 0.8216 control in the dilation comparison.
+
+The 414k-parameter ConvNeXt at 64px scored 0.8883. The 2.68M-parameter variant
+at 128px scored 0.8988, compared with 0.9029 for the 87.7M-parameter ViT.
+The small differences between single runs warrant caution given the observed
+variation between repeats.
 
 ---
 
 ## All results
 
-Sorted by validation macro-F1. `⚠` = best epoch at the cap, so the number is a floor.
+The table contains 36 distinct run IDs. It omits some comparisons discussed above,
+including `v31-convnext_dilated_128` (0.8957). `⚠` marks runs close to their epoch cap.
+See [validation evidence](validation-evidence.md) before comparing `Scratch` across
+tables. The archived summaries disagree for several runs.
 
 | run | model | kind | px | macro-F1 | 95% CI | Scratch | best/epochs | s/epoch |
 |---|---|---|---|---|---|---|---|---|
 | `v32-resnet34_finetune` | `frozen_backbone_mlp` | pretrained | 128 | **0.9041** | [0.8911, 0.9143] | 0.793 | 36/46 | 58 |
 | `v32-vit_b_32_finetune` | `frozen_backbone_mlp` | pretrained | 224 | **0.9029** | [0.8892, 0.9141] | 0.790 | 15/25 | 62 |
-| `v33-convnext_tiny_finetune` | `frozen_backbone_mlp` | pretrained | 128 | **0.9027** | [0.8912, 0.9124] | 0.816 | 15/25 | 232 |
+| `v33-convnext_tiny_finetune` | `frozen_backbone_mlp` | pretrained | 128 | **0.9027** | [0.8912, 0.9124] | 0.825 | 15/25 | 232 |
 | `dilated-style-64-dihedral8` | `dilated_style` | ours | 64 | **0.8995** | [0.8856, 0.9104] | 0.793 | 45/50 ⚠ | 172 |
 | `v28-convnext_big_128` | `convnext_style` | ours | 128 | **0.8988** | [0.8852, 0.9092] | 0.787 | 30/40 | 356 |
 | `v30-finetune_encoder_1e-5` | `frozen_backbone_mlp` | pretrained | 128 | **0.8938** | [0.8799, 0.9049] | 0.813 | 31/40 ⚠ | 37 |
@@ -71,7 +77,7 @@ Sorted by validation macro-F1. `⚠` = best epoch at the cap, so the number is a
 | `v27-densenet_style` | `densenet_style` | ours | 64 | **0.8853** | [0.8708, 0.8969] | 0.769 | 27/37 | 114 |
 | `v31-dilated_rotation_64` | `dilated_style` | ours | 64 | **0.8852** | [0.8714, 0.8955] | 0.705 | 23/33 | 171 |
 | `v27-inception_style` | `inception_style` | ours | 64 | **0.8779** | [0.8641, 0.8892] | 0.775 | 8/18 | 138 |
-| `v28-vit_style_128` | `vit_style` | ours | 128 | **0.8744** | [0.8615, 0.8844] | 0.684 | 70/80 | 13 |
+| `v28-vit_style_128` | `vit_style` | ours | 128 | **0.8744** | [0.8615, 0.8844] | 0.668 | 70/80 | 13 |
 | `baseline_cnn-rotation-focal_g1-sampler` | `baseline_cnn` | ours | 64 | **0.8738** | [0.8593, 0.8866] | 0.696 | 20/30 | 4 |
 | `baseline_cnn-rotation-focal_g2-sampler` | `baseline_cnn` | ours | 64 | **0.8711** | [0.8554, 0.8839] | 0.702 | 30/40 | 4 |
 | `baseline_cnn-rotation-sampler` | `baseline_cnn` | ours | 64 | **0.8696** | [0.8538, 0.8822] | 0.726 | 18/28 | 4 |
@@ -154,7 +160,7 @@ fine-tuned at encoder lr 1e-5 with our own 256-unit MLP head unless marked froze
 | model | kind | params | px | best macro-F1 | s/epoch | note |
 |---|---|---|---|---|---|---|
 | `baseline_cnn` | ours | 157k | 64 | 0.8800 | 3.4 | the test-bed for the whole sweep |
-| `dilated_style` | ours | 298k | 64 | **0.8995** | 172 | best of ours; dilation worth +0.064 against its own control |
+| `dilated_style` | ours | 298k | 64 | **0.8995** | 172 | 0.8995 with dihedral8. With rotation, 0.8852 vs 0.8216 for the control |
 | `densenet_style` | ours | 304k | 64 | 0.8853 | 114 | feature reuse |
 | `convnext_style` | ours | 414k | 64 | 0.8883 | 32 | best value of ours. 0.8988 at 128px/2.68M; 0.8862 at 64px/2.68M; dilation 0.8957 (no gain) |
 | `inception_style` | ours | 799k | 64 | 0.8779 | 138 | parallel kernel sizes |
@@ -166,7 +172,7 @@ fine-tuned at encoder lr 1e-5 with our own 256-unit MLP head unless marked froze
 | `resnet50` | pretrained | 24.0M | 128 | — | — | crashed at epoch 15, `Scratch` still climbing |
 | `mobilenet_v3_small` | pretrained | 1.1M | 128 | 0.7308 | 10 | frozen only |
 | `efficientnet_b0` | pretrained | 4.3M | 128 | 0.8923 | 118 | best parameters-per-point of the pretrained set |
-| `convnext_tiny` | pretrained | 28.0M | 128 | **0.9027** | 232 | **best `Scratch` measured, 0.816** |
+| `convnext_tiny` | pretrained | 28.0M | 128 | **0.9027** | 232 | `Scratch` F1 0.825 (saved validation output) |
 | `swin_t` | pretrained | 27.7M | 128 | — | — | running |
 | `vit_b_32` | pretrained | 87.7M | 224 | **0.9029** | 62 | 224px forced by its positional embeddings |
 | `vit_b_16` | pretrained | 86.0M | 224 | — | — | untried: ~3x b_32's cost |

@@ -38,6 +38,8 @@ def _batches(num_workers: int, seed: int) -> list[torch.Tensor]:
         RandomDrawDataset(),
         batch_size=4,
         num_workers=num_workers,
+        # Forking the multi-threaded pytest process is unsafe on Linux.
+        multiprocessing_context="spawn" if num_workers else None,
         worker_init_fn=seed_worker if num_workers else None,
         generator=build_dataloader_generator(seed),
     )

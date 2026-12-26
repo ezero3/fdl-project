@@ -71,7 +71,7 @@ The goal of this project was to understand how modern deep learning approaches h
   - Screening augmentation policies before scaling to larger models.
 
 ### 3. Data Augmentation & Spatial Inductive Biases
-- **Rotational Invariance**: Silicon wafers are circular, meaning defects have no privileged orientation. Introducing **continuous free-angle rotation** ($\theta \in [0, 360^\circ]$) in [`src/fdl_project/data/augmentation.py`](src/fdl_project/data/augmentation.py) proved to be the single most impactful factor in the entire project, boosting Macro-F1 on the baseline CNN from **0.817 to 0.880** and doubling the recall of delicate linear patterns like `Scratch` (F1 jumped from 0.376 to 0.732).
+- **Rotational Invariance**: Silicon wafers are circular, meaning defects have no privileged orientation. Introducing **continuous free-angle rotation** ($\theta \in [0, 360^\circ]$) in [`src/fdl_project/data/augmentation.py`](src/fdl_project/data/augmentation.py) proved to be the single most impactful factor in the entire project, boosting Macro-F1 on the baseline CNN from **0.817 to 0.880** and nearly doubling [`Scratch` F1](output/phase2/results_recovered_from_wandb.csv) from 0.376 to 0.732.
 - **Dilated Convolutions**: Thin scratches and boundary rings span across the entire wafer surface. We introduced a **`DilatedCNN`** using stacked atrous convolutions ($r \in \{1, 2, 4, 8\}$) without spatial downsampling. Dilation markedly improved receptive field coverage for the CNN (+0.0636 Macro-F1), though on architectures that already downsample (like ConvNeXt), dilation yielded diminishing returns.
 
 ### 4. Model Architectures & Experimental Grid
@@ -121,6 +121,10 @@ uv run --locked python scripts/examples/evaluate_dummy_model.py --output-root ou
 ```
 
 The [evaluation example](scripts/examples/evaluate_dummy_model.py) uses synthetic predictions on CPU. Use a fresh output directory for each run. These checks require no dataset, trained weights or tracking account.
+
+#### Verify saved validation results
+
+Run `uv run --locked python scripts/verify_validation.py` to recalculate scores and the confusion matrix for 34,591 saved validation predictions using seed 88. The command also checks the three-seed means from the imbalance experiment's run summaries. It runs locally without the raw dataset or any model weights. See [validation evidence and limitations](docs/validation-evidence.md) for the distinction between these checks and model inference.
 
 For the following steps, place a trusted copy of `WM811K.pkl` at `data/MIR-WM811K/WM811K.pkl`. Keep the [frozen split indices](data/splits/README.md) with their original row order. Use the synced kernel for the [preparation notebooks](notebooks/preparation/). Running `split_data.ipynb` regenerates the split files and is unnecessary for training.
 
