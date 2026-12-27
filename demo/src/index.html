@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f8">
+  <title>WaferScope · Wafer map classifier</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#library">Skip to patterns</a>
+  <header>
+    <div class="wrap bar">
+      <div class="brand"><img src="mark.svg" alt="" width="34" height="34">WaferScope</div>
+      <span class="status" role="status" id="status">Loading examples</span>
+      <button id="guide" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.1 2c-1 .7-1.6 1-1.6 2.2M12 17v-.4"/></svg>
+        <span>How it works</span>
+      </button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <h1>Wafer map classifier</h1>
+        <p>Explore nine wafer patterns and see how two deep learning models classify them.</p>
+      </div>
+      <div class="dataset">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg>
+        WM-811K <span>·</span> Validation set
+      </div>
+    </div>
+    <noscript>Enable JavaScript to explore saved predictions or run the models locally.</noscript>
+    <div id="error" hidden role="alert">Could not load the validation maps. Check the local server and reload this page.</div>
+    <div class="workspace" id="workspace" hidden>
+      <section class="stage" aria-label="Wafer map">
+        <div class="stage-top">
+          <div><span class="eyebrow">True label</span><h2 id="truth" aria-live="polite"></h2></div>
+          <div class="navigation">
+            <span id="counter" aria-live="polite"></span>
+            <button id="prev" aria-label="Previous example"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+            <button id="next" aria-label="Next example"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+          </div>
+        </div>
+        <div class="plot">
+          <canvas width="1000" height="1000" role="img" id="map"></canvas>
+          <button id="expand" aria-label="Enlarge wafer map" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg>
+          </button>
+        </div>
+        <div class="legend">
+          <span><i></i>Pass <strong id="pass"></strong></span>
+          <span><i class="fail"></i>Fail <strong id="fail"></strong></span>
+          <span id="dims"></span>
+        </div>
+      </section>
+      <section class="panel" aria-label="Classification">
+        <fieldset>
+          <legend>Model <span id="pending" hidden>Saved results · Running…</span></legend>
+          <div class="choices">
+            <label><input type="radio" name="model" value="dil" checked><span>Dilated CNN</span></label>
+            <label><input type="radio" name="model" value="conv"><span>ConvNeXt</span></label>
+            <label><input type="radio" name="model" value="both"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M9 6H4v12h5m6-12h5v12h-5"/></svg>Compare</span></label>
+          </div>
+        </fieldset>
+        <label class="mode">
+          <span>8-view TTA <small>Average rotated and mirrored views, then apply class weights.</small></span>
+          <input type="checkbox" role="switch" id="tta" aria-label="8-view TTA with class weights">
+        </label>
+        <div id="result" aria-live="polite" aria-atomic="true"></div>
+        <div id="notice" hidden><span>Live inference unavailable. Showing saved validation results.</span><button id="retry">Retry</button></div>
+      </section>
+    </div>
+    <section id="library" tabindex="-1" aria-labelledby="galleryTitle" hidden>
+      <div class="library-title"><h2 id="galleryTitle">Pattern library</h2><span>3 examples per class</span></div>
+      <div id="gallery"></div>
+      <p class="note">These 27 examples were selected to show both correct and incorrect predictions. They do not measure overall accuracy.</p>
+    </section>
+  </main>
+  <dialog id="help" aria-labelledby="how">
+    <form method="dialog"><button aria-label="Close guide">×</button></form>
+    <h2 id="how">How it works</h2>
+    <h3>Read the map</h3>
+    <p>Each square represents a tested chip, or die, on a silicon wafer. Solid squares passed. Squares with a dark dot failed. Empty space is outside the tested area.</p>
+    <h3>Explore the examples</h3>
+    <p>Choose a pattern, then use the arrows to switch between three real validation maps. The true label comes from WM-811K. “None” means no recognized failure pattern, even if some dies failed.</p>
+    <h3>Recognize the patterns</h3>
+    <p>Center and Donut refer to a central cluster and a ring farther out. Edge-Loc is concentrated near part of the rim, while Edge-Ring follows the perimeter. Loc is a localized cluster. Near-full covers almost the entire wafer, Random is scattered and Scratch forms a line.</p>
+    <h3>Compare the models</h3>
+    <p>The dilated CNN uses a 64 × 64 input. ConvNeXt uses 128 × 128. Compare runs both on the same wafer. A match means the predicted class agrees with the true label.</p>
+    <h3>Try eight views</h3>
+    <p>Test-time augmentation (TTA) averages the probabilities from four rotations and their reflections. Fixed class weights then adjust the ranking. The bars show the mean probabilities before weighting, so the final choice can differ from the highest bar.</p>
+    <h3>Local processing</h3>
+    <p>Models run in your browser. The page shows saved predictions while loading or if inference fails. Model probabilities can be overconfident and are unsuitable for production inspection.</p>
+  </dialog>
+  <dialog id="zoom" aria-labelledby="zoom-title">
+    <form method="dialog"><button aria-label="Close enlarged map">×</button></form>
+    <h2 id="zoom-title">Wafer map</h2>
+    <canvas id="large" width="1800" height="1800" role="img"></canvas>
+    <p id="description"></p>
+  </dialog>
+</body>
+</html>

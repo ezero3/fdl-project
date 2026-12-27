@@ -1,0 +1,17 @@
+{
+  "name": "wafer-map-preview",
+  "private": true,
+  "scripts": {
+    "test": "node --test display.test.mjs ../scripts/browser/wafer.test.mjs",
+    "test:browser": "node browser.test.cjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "6.0.0",
+    "@fontsource/ibm-plex-mono": "6.0.1",
+    "onnxruntime-web": "1.31.1"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright-core": "1.66.1"
+  }
+}
