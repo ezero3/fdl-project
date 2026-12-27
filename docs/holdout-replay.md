@@ -18,6 +18,10 @@ macro-F1 directly from the nine class counts in the confusion matrix confirms
 the replay value. The original prediction rows were unavailable to diagnose
 the difference. The presentation remains unchanged.
 
+Run `uv run --locked python scripts/verify_holdout.py` to recalculate the
+table from the [class counts](holdout-counts.csv). The [reproducibility
+guide](reproducibility.md) explains which checks require external artifacts.
+
 ## What the class scores show
 
 The minimum and maximum adjusted F1 across the four checkpoints agree with

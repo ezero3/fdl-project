@@ -94,12 +94,13 @@ We explored a wide spectrum of neural architectures to evaluate how different in
 - **Google Colab Cloud Execution**: While development, modular packaging, and test suites were maintained locally, resource-intensive training sweeps and transformer fine-tuning were run on [Google Colab](https://colab.research.google.com/) using interactive driver notebooks in [`notebooks/experiments/`](notebooks/experiments/) to take advantage of cloud GPUs.
 
 ### 6. Results, Post-Hoc Calibration & Explainability (Grad-CAM)
-- **Top Performing Models**:
-  - Fine-tuned **ResNet-34** (21.4M params) and **ViT-B/32** (87.7M params) achieved top validation Macro-F1 scores (**0.9041** and **0.9029**).
-  - Remarkably, our custom **`DilatedCNN`** (298k params) and **`ConvNeXt`** (414k params) built from scratch closely matched these massive models, reaching **0.8995** and **0.8988** Macro-F1. This confirmed that the quality of domain-specific spatial representation matters far more than raw model parameter size.
-- **Post-Hoc Improvements (TTA & Score Weighting)**: Using [`scripts/posthoc.py`](scripts/posthoc.py) and [`src/fdl_project/evaluation/postprocessing.py`](src/fdl_project/evaluation/postprocessing.py), we squeezed further performance without retraining:
-  - *Test-Time Augmentation (TTA)*: Averaged softmax probabilities across the 8 dihedral transformations ($D_4$), eliminating orientation bias.
-  - *Class Score Weighting*: Per-class multipliers were tuned exclusively on the validation set via coordinate ascent to correct for remaining majority-class bias, then evaluated once on the frozen test set.
+- **Plain validation macro-F1** across the [recorded experiments](docs/experiment-grid.md)
+  - Fine-tuned ResNet-34 and ViT-B/32 scored **0.9041** and **0.9029**.
+  - The 128px ConvNeXt (2,675,849 parameters) scored **0.8988**. The smaller 64px ConvNeXt (414k parameters) scored **0.8883**.
+  - The 298k-parameter dilated CNN trained with rotation scored **0.8852** in the [slide 16 comparison](docs/validation-evidence.md). A separate run with `dihedral8` scored **0.8995**.
+- **Historical test results** on 17,296 maps
+  - We averaged softmax probabilities across eight rotations and reflections (TTA), then applied [class multipliers](src/fdl_project/evaluation/postprocessing.py) fitted on validation.
+  - Adjusted macro-F1 was **0.9156** for ResNet-34, **0.9103** for ViT-B/32, **0.9042** for ConvNeXt and **0.8934** for the dilated CNN. The [test replay](docs/holdout-replay.md) documents the plain scores, uncertainty and one discrepancy with the slide.
 - **Explainable AI with Grad-CAM**: In [`scripts/gradcam.py`](scripts/gradcam.py) and [`notebooks/posthoc/posthoc.ipynb`](notebooks/posthoc/posthoc.ipynb), we implemented Grad-CAM across best-performing models to verify that predictions rely on genuine failure shapes:
   - Confirmed that models focus on circular outer rings for `Edge-Ring`, concentrated interior cores for `Center`/`Donut`, and continuous diagonal trajectories for `Scratch`, ruling out spurious background die correlations.
 
@@ -122,9 +123,13 @@ uv run --locked python scripts/examples/evaluate_dummy_model.py --output-root ou
 
 The [evaluation example](scripts/examples/evaluate_dummy_model.py) uses synthetic predictions on CPU. Use a fresh output directory for each run. These checks require no dataset, trained weights or tracking account.
 
-#### Verify saved validation results
+#### Verify saved results on CPU
 
 Run `uv run --locked python scripts/verify_validation.py` to recalculate scores and the confusion matrix for 34,591 saved validation predictions using seed 88. The command also checks the three-seed means from the imbalance experiment's run summaries. It runs locally without the raw dataset or any model weights. See [validation evidence and limitations](docs/validation-evidence.md) for the distinction between these checks and model inference.
+
+Run `uv run --locked python scripts/verify_holdout.py` to recalculate the eight test scores from [aggregate counts](docs/holdout-counts.csv). Add `--per-class` for precision, recall, F1 and support. This check uses no model, raw wafer map or individual test prediction. The [reproducibility guide](docs/reproducibility.md) explains the inputs and expected results for each check.
+
+#### Optional steps with external data
 
 For the following steps, place a trusted copy of `WM811K.pkl` at `data/MIR-WM811K/WM811K.pkl`. Keep the [frozen split indices](data/splits/README.md) with their original row order. Use the synced kernel for the [preparation notebooks](notebooks/preparation/). Running `split_data.ipynb` regenerates the split files and is unnecessary for training.
 
