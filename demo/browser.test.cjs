@@ -2,7 +2,7 @@
 const { chromium } = require("playwright-core");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const url = "http://127.0.0.1:8741/";
+const url = process.env.WAFER_URL || "http://127.0.0.1:8741/";
 const classes = ["Center", "Donut", "Edge-Loc", "Edge-Ring", "Loc", "Near-full", "Random", "Scratch", "None"];
 const ready = page => page.waitForSelector("#status[data-state=live]", {timeout: 49000});
 
@@ -108,6 +108,18 @@ async function interaction(browser) {
   assert.equal(await page.locator("#truth").innerText(), "Donut");
   assert.equal(await page.locator(".prediction").count(), 2);
   await audit(page, "comparison");
+  await page.locator("#credits").click();
+  await page.waitForSelector("#credits-panel[open]");
+  await audit(page, "credits");
+  const notices = await page.locator("#credits-panel a").evaluateAll(links =>
+    links.map(a => a.href).filter(href => href.startsWith(location.origin + "/")));
+  assert.equal(notices.length, 5);
+  for (const link of notices) {
+    const response = await page.request.get(link);
+    assert(response.ok() && (await response.text()).length > 500);
+  }
+  await press("Escape");
+  assert(await page.locator("#credits:focus").count());
   for (const width of [320, 360, 390, 430, 768, 781, 820, 1024, 1440]) {
     await page.setViewportSize({width, height: 844});
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Overflow at " + width);

@@ -123,6 +123,7 @@ function step(delta) {
   select(active - active % 3 + (active + 3 + delta) % 3);
 }
 el("guide").onclick = () => el("help").showModal();
+el("credits").onclick = () => el("credits-panel").showModal();
 el("prev").onclick = () => step(-1);
 el("next").onclick = () => step(1);
 el("retry").onclick = predict;

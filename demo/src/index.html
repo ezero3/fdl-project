@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f6f8">
   <title>WaferScope · Wafer map classifier</title>
+  <meta name="description" content="Compare a dilated CNN and ConvNeXt on 27 wafer maps from nine WM-811K classes. Explore real classification errors and run both models in your browser.">
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.mjs"></script>
@@ -79,6 +80,25 @@
       <p class="note">These 27 examples were selected to show both correct and incorrect predictions. They do not measure overall accuracy.</p>
     </section>
   </main>
+  <footer class="wrap"><span>WaferScope · University of Milano-Bicocca</span>
+    <button id="credits" aria-haspopup="dialog">Credits &amp; licenses</button>
+  </footer>
+  <dialog id="credits-panel" aria-labelledby="credits-title">
+    <form method="dialog"><button aria-label="Close credits">×</button></form>
+    <h2 id="credits-title">Credits &amp; licenses</h2>
+    <h3>Project</h3>
+    <p>The <a href="https://github.com/ezero3/fdl-project">Wafer Map Failure Pattern Classification team</a> developed and evaluated these models for Foundations of Deep Learning at the University of Milano-Bicocca, 2025–2026. Simone Ragusini built this interactive demo.</p>
+    <p>Both models run on your device. The ONNX files contain learned parameters. No separate reuse license is specified for the models.</p>
+    <h3>Validation data</h3>
+    <p>These 27 selected maps come from MIR-WM811K. See the <a href="./dataset-license.txt">original copyright notice and redistribution conditions</a>.</p>
+    <ol>
+      <li>Ming-Ju Wu, Jyh-Shing Roger Jang, and Jui-Long Chen, <a href="https://doi.org/10.1109/TSM.2014.2364237">Wafer Map Failure Pattern Recognition and Similarity Ranking for Large-Scale Data Sets</a>, IEEE Transactions on Semiconductor Manufacturing, 28(1), 1–12, February 2015.</li>
+      <li>MIR-WM811K: Dataset for wafer map failure pattern recognition, 2015. The original source address is included in the dataset notice.</li>
+    </ol>
+    <h3>Software and typefaces</h3>
+    <p>ONNX Runtime Web 1.31.1 · <a href="./runtime-license.txt">MIT license</a> · <a href="./runtime-notices.txt">Third-party notices</a></p>
+    <p>SIL Open Font License 1.1 · <a href="./sans-license.txt">Manrope</a> · <a href="./mono-license.txt">IBM Plex Mono</a></p>
+  </dialog>
   <dialog id="help" aria-labelledby="how">
     <form method="dialog"><button aria-label="Close guide">×</button></form>
     <h2 id="how">How it works</h2>

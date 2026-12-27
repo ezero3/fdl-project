@@ -98,6 +98,12 @@ legend{font-size:16px;font-weight:800;padding:0;margin-bottom:10px}
 #gallery button[aria-pressed=true]{color:#1c45b8;border-color:#315cda;box-shadow:inset 0 0 0 1px #315cda;background:#edf3ff}
 #gallery canvas{display:block;width:66px;max-width:88%;height:auto}
 .note{font-size:12.5px;margin:17px 0 28px}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;border-top:1px solid var(--line);padding:12px 0 20px;font-size:13px;color:var(--muted)}
+#credits,dialog a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+#credits{min-height:36px}
+#credits-panel ol{padding-left:20px;font-size:14px;color:var(--muted)}
+#credits-panel li+li,#credits-panel p+p{margin-top:8px}
+#credits-panel a{overflow-wrap:anywhere}
 dialog{max-width:min(92vw,560px);max-height:90dvh;padding:28px;border:none;border-radius:18px;color:var(--ink)}
 dialog::backdrop{background:#101a30aa}
 dialog h3{margin:18px 0 5px;font-size:16px}

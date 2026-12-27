@@ -1,4 +1,4 @@
-"""Build a private static preview using verified local validation artifacts."""
+"""Build the static site from a verified validation bundle and runtime notices."""
 
 import argparse
 import hashlib
@@ -10,6 +10,25 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+PUBLIC_FILES = (
+    "index.html",
+    "styles.css",
+    "mark.svg",
+    "app.mjs",
+    "display.mjs",
+    "inference.mjs",
+    "_headers",
+)
+NOTICES = {
+    "LICENSE": (
+        "runtime-license.txt",
+        "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
+    ),
+    "ThirdPartyNotices.txt": (
+        "runtime-notices.txt",
+        "143764b952fdb1a7c69ce653bfba74a7744d6a8a573bfb73e235fba356c83de3",
+    ),
+}
 # Positions within the fixed, sorted validation sample. No source IDs in the site.
 EXAMPLES = (
     (9, 45, 48),
@@ -77,7 +96,7 @@ def make_examples(folder):
     return {"cases": cases, "models": models}
 
 
-def build(inputs, packages, output):
+def build(inputs, packages, output, notices):
     if output.resolve().is_relative_to(ROOT):
         raise ValueError("Keep the demo assets outside the repository")
     if output.exists() and any(output.iterdir()):
@@ -90,7 +109,17 @@ def build(inputs, packages, output):
         if digest(inputs / name) != checksums[name]:
             raise ValueError(f"Digest mismatch for {name}")
     samples = make_examples(inputs)
-    files = {p.name: p for p in (HERE / "src").iterdir() if p.is_file()}
+    files = {name: HERE / "src" / name for name in PUBLIC_FILES}
+    files["dataset-license.txt"] = ROOT / "data/MIR-WM811K/license.txt"
+    runtime = json.loads(
+        (packages / "onnxruntime-web/package.json").read_text(encoding="utf-8")
+    )
+    if runtime["version"] != "1.31.1":
+        raise ValueError("Check notices before changing ONNX Runtime")
+    for name, (destination, expected) in NOTICES.items():
+        if digest(notices / name) != expected:
+            raise ValueError(f"Incorrect runtime notice: {name}")
+        files[destination] = notices / name
     files["wafer.mjs"] = ROOT / "scripts/browser/wafer.mjs"
     for key in MODELS:
         files[f"{key}.onnx"] = inputs / f"{key}.onnx"
@@ -107,19 +136,23 @@ def build(inputs, packages, output):
     ):
         files[f"{name}.woff2"] = packages / package / "files" / font
         files[f"{name}-license.txt"] = packages / package / "LICENSE"
-    if any(p.stat().st_size > 25 * 1024**2 for p in files.values()):
-        raise ValueError("An asset is too large for the static preview")
+    examples = json.dumps(samples, separators=(",", ":"), allow_nan=False).encode(
+        "utf-8"
+    )
+    sizes = [len(examples), *(p.stat().st_size for p in files.values())]
+    if len(sizes) > 20_000 or max(sizes) > 25 * 1024**2:
+        raise ValueError("Static asset limits exceeded")
+    if any(p.is_symlink() for p in files.values()):
+        raise ValueError("Unexpected symbolic link")
     output.mkdir(parents=True, exist_ok=True)
     for name, source in files.items():
         shutil.copyfile(source, output / name)
-    (output / "examples.json").write_text(
-        json.dumps(samples, separators=(",", ":"), allow_nan=False), encoding="utf-8"
-    )
+    (output / "examples.json").write_bytes(examples)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for arg in ("inputs", "packages", "output"):
+    for arg in ("inputs", "packages", "output", "notices"):
         parser.add_argument(f"--{arg}", type=Path, required=True)
     args = parser.parse_args()
-    build(args.inputs, args.packages, args.output)
+    build(args.inputs, args.packages, args.output, args.notices)
