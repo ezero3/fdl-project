@@ -4,7 +4,7 @@ We trained deep learning models to recognize patterns of failed chips on semicon
 
 **172,950 labeled maps · 9 classes · 0.9156 test macro-F1 with ResNet-34**
 
-**[Try WaferScope](https://waferscope.trail-seahorse.workers.dev/)** · [View the project slides](presentation/oral_presentation_slides.pdf)
+**[Try WaferScope](https://simone-ragusini.trail-seahorse.workers.dev/en/projects/wafer-classification)** · [View the project slides](presentation/oral_presentation_slides.pdf)
 
 ![WaferScope comparing the same Center map. The dilated CNN predicts None at 82.8% and ConvNeXt predicts Center at 97.4%.](docs/assets/waferscope-compare.png)
 
