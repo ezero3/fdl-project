@@ -14,6 +14,7 @@ PUBLIC_FILES = (
     "index.html",
     "styles.css",
     "mark.svg",
+    "social-preview.png",
     "app.mjs",
     "display.mjs",
     "inference.mjs",

@@ -10,6 +10,7 @@ TYPES = {
     ".mjs": "text/javascript; charset=utf-8",
     ".css": "text/css",
     ".svg": "image/svg+xml",
+    ".png": "image/png",
     ".wasm": "application/wasm",
     ".onnx": "application/octet-stream",
     ".woff2": "font/woff2",
